@@ -41,7 +41,8 @@ jobs:
           LIB_DIR="$USER_DIR/libraries/TFT_eSPI"
           cat << 'EOF' > "$LIB_DIR/User_Setup.h"
           #define USER_SETUP_INFO "CYD_28_STD_ILI9341"
-          #define ILI9341_2_DRIVER
+          #define ILI9341_DRIVER
+          #define USE_HSPI_PORT
           #define TFT_WIDTH  240
           #define TFT_HEIGHT 320
           #define TFT_MISO 12
@@ -51,6 +52,7 @@ jobs:
           #define TFT_DC    2
           #define TFT_RST  -1
           #define TFT_BL   21
+          #define TFT_BACKLIGHT_ON HIGH
           #define LOAD_GLCD
           #define LOAD_FONT2
           #define LOAD_FONT4
@@ -59,7 +61,7 @@ jobs:
           #define LOAD_FONT8
           #define LOAD_GFXFF
           #define SMOOTH_FONT
-          #define SPI_FREQUENCY       55000000
+          #define SPI_FREQUENCY       27000000
           #define SPI_READ_FREQUENCY  20000000
           EOF
 
@@ -80,13 +82,14 @@ jobs:
 
           cp build_std/kon_speed_e90_n46.ino.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_std_ota.bin
 
-      - name: Build Variant 2 - CYD 2.8" USB-C Dual (ST7789 / Inverted)
+      - name: Build Variant 2 - CYD 2.8" USB-C Dual (ST7789)
         run: |
           USER_DIR=$(arduino-cli config get directories.user)
           LIB_DIR="$USER_DIR/libraries/TFT_eSPI"
           cat << 'EOF' > "$LIB_DIR/User_Setup.h"
           #define USER_SETUP_INFO "CYD_28_USBC_ST7789"
           #define ST7789_DRIVER
+          #define USE_HSPI_PORT
           #define TFT_RGB_ORDER TFT_BGR
           #define TFT_INVERSION_ON
           #define TFT_WIDTH  240
@@ -98,6 +101,7 @@ jobs:
           #define TFT_DC    2
           #define TFT_RST  -1
           #define TFT_BL   21
+          #define TFT_BACKLIGHT_ON HIGH
           #define LOAD_GLCD
           #define LOAD_FONT2
           #define LOAD_FONT4
@@ -106,7 +110,7 @@ jobs:
           #define LOAD_FONT8
           #define LOAD_GFXFF
           #define SMOOTH_FONT
-          #define SPI_FREQUENCY       55000000
+          #define SPI_FREQUENCY       27000000
           #define SPI_READ_FREQUENCY  20000000
           EOF
 
