@@ -1,0 +1,19 @@
+{
+  "updatedAt": "Pending First Build",
+  "defaultVersion": "v2.0.0",
+  "versions": [
+    {
+      "id": "v2.0.0",
+      "name": "KON SPEED v2.0.0 — BMW E90 N46 Full 120 FPS",
+      "badge": "RECOMMENDED",
+      "desc": "Dual-Core 120 FPS + 5 หน้าจอเลื่อนซ้าย-ขวา + ELM327 CAN (ATSP6) + N46 Map-Thermostat (70-108°C) + Shift Light + Web OTA",
+      "builtAt": "Auto-built via GitHub Actions",
+      "offset": 0,
+      "binaries": {
+        "cyd_std": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin",
+        "cyd_usbc": "firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc.bin",
+        "esp32_ili9341": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin"
+      }
+    }
+  ]
+}
