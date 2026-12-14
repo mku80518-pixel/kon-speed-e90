@@ -18,13 +18,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Setup Python & Esptool
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install Arduino CLI & ESP32 Core (2.0.17)
+      - name: Install Arduino CLI, Esptool & ESP32 Core (2.0.17)
         run: |
+          pip install --quiet esptool
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
           sudo mv bin/arduino-cli /usr/local/bin/
           arduino-cli config init --overwrite
@@ -68,7 +69,15 @@ jobs:
             --output-dir build_std \
             firmware/kon_speed_e90_n46
 
-          cp build_std/kon_speed_e90_n46.ino.merged.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin
+          BOOT_APP0=$(find "$HOME/.arduino15" -name "boot_app0.bin" | head -n 1)
+          python3 -m esptool --chip esp32 merge_bin \
+            -o firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 4MB \
+            0x1000 build_std/kon_speed_e90_n46.ino.bootloader.bin \
+            0x8000 build_std/kon_speed_e90_n46.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 build_std/kon_speed_e90_n46.ino.bin
+
           cp build_std/kon_speed_e90_n46.ino.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_std_ota.bin
 
       - name: Build Variant 2 - CYD 2.8" USB-C Dual (ST7789 / Inverted)
@@ -107,7 +116,15 @@ jobs:
             --output-dir build_usbc \
             firmware/kon_speed_e90_n46
 
-          cp build_usbc/kon_speed_e90_n46.ino.merged.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc.bin
+          BOOT_APP0=$(find "$HOME/.arduino15" -name "boot_app0.bin" | head -n 1)
+          python3 -m esptool --chip esp32 merge_bin \
+            -o firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 4MB \
+            0x1000 build_usbc/kon_speed_e90_n46.ino.bootloader.bin \
+            0x8000 build_usbc/kon_speed_e90_n46.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 build_usbc/kon_speed_e90_n46.ino.bin
+
           cp build_usbc/kon_speed_e90_n46.ino.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc_ota.bin
 
       - name: Generate versions.json Manifest
