@@ -1,0 +1,155 @@
+name: Build KON SPEED E90 N46 Firmware (.bin)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/build-firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-bin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Arduino CLI & ESP32 Core (2.0.17)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          sudo mv bin/arduino-cli /usr/local/bin/
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@2.0.17
+          arduino-cli lib install "TFT_eSPI"
+          arduino-cli lib install "XPT2046_Touchscreen"
+
+      - name: Build Variant 1 - CYD 2.8" Standard (Micro-USB / ILI9341)
+        run: |
+          USER_DIR=$(arduino-cli config get directories.user)
+          LIB_DIR="$USER_DIR/libraries/TFT_eSPI"
+          cat << 'EOF' > "$LIB_DIR/User_Setup.h"
+          #define USER_SETUP_INFO "CYD_28_STD_ILI9341"
+          #define ILI9341_2_DRIVER
+          #define TFT_WIDTH  240
+          #define TFT_HEIGHT 320
+          #define TFT_MISO 12
+          #define TFT_MOSI 13
+          #define TFT_SCLK 14
+          #define TFT_CS   15
+          #define TFT_DC    2
+          #define TFT_RST  -1
+          #define TFT_BL   21
+          #define LOAD_GLCD
+          #define LOAD_FONT2
+          #define LOAD_FONT4
+          #define LOAD_FONT6
+          #define LOAD_FONT7
+          #define LOAD_FONT8
+          #define LOAD_GFXFF
+          #define SMOOTH_FONT
+          #define SPI_FREQUENCY       55000000
+          #define SPI_READ_FREQUENCY  20000000
+          EOF
+
+          mkdir -p build_std firmware/bin
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,FlashFreq=80,UploadSpeed=921600 \
+            --output-dir build_std \
+            firmware/kon_speed_e90_n46
+
+          cp build_std/kon_speed_e90_n46.ino.merged.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin
+          cp build_std/kon_speed_e90_n46.ino.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_std_ota.bin
+
+      - name: Build Variant 2 - CYD 2.8" USB-C Dual (ST7789 / Inverted)
+        run: |
+          USER_DIR=$(arduino-cli config get directories.user)
+          LIB_DIR="$USER_DIR/libraries/TFT_eSPI"
+          cat << 'EOF' > "$LIB_DIR/User_Setup.h"
+          #define USER_SETUP_INFO "CYD_28_USBC_ST7789"
+          #define ST7789_DRIVER
+          #define TFT_RGB_ORDER TFT_BGR
+          #define TFT_INVERSION_ON
+          #define TFT_WIDTH  240
+          #define TFT_HEIGHT 320
+          #define TFT_MISO 12
+          #define TFT_MOSI 13
+          #define TFT_SCLK 14
+          #define TFT_CS   15
+          #define TFT_DC    2
+          #define TFT_RST  -1
+          #define TFT_BL   21
+          #define LOAD_GLCD
+          #define LOAD_FONT2
+          #define LOAD_FONT4
+          #define LOAD_FONT6
+          #define LOAD_FONT7
+          #define LOAD_FONT8
+          #define LOAD_GFXFF
+          #define SMOOTH_FONT
+          #define SPI_FREQUENCY       55000000
+          #define SPI_READ_FREQUENCY  20000000
+          EOF
+
+          mkdir -p build_usbc firmware/bin
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,FlashFreq=80,UploadSpeed=921600 \
+            --output-dir build_usbc \
+            firmware/kon_speed_e90_n46
+
+          cp build_usbc/kon_speed_e90_n46.ino.merged.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc.bin
+          cp build_usbc/kon_speed_e90_n46.ino.bin firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc_ota.bin
+
+      - name: Generate versions.json Manifest
+        run: |
+          python3 -c '
+          import json, datetime
+          built_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          manifest = {
+            "updatedAt": built_at,
+            "defaultVersion": "v2.0.0",
+            "versions": [
+              {
+                "id": "v2.0.0",
+                "name": "KON SPEED v2.0.0 — BMW E90 N46 Full 120 FPS",
+                "badge": "RECOMMENDED",
+                "desc": "Dual-Core 120 FPS + 5 หน้าจอเลื่อนซ้าย-ขวา + ELM327 CAN (ATSP6) + N46 Map-Thermostat (70-108°C) + Shift Light + Web OTA",
+                "builtAt": built_at,
+                "offset": 0,
+                "binaries": {
+                  "cyd_std": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin",
+                  "cyd_usbc": "firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc.bin",
+                  "esp32_ili9341": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std.bin"
+                },
+                "otaBinaries": {
+                  "cyd_std": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std_ota.bin",
+                  "cyd_usbc": "firmware/bin/kon_speed_e90_v2.0.0_cyd_usbc_ota.bin",
+                  "esp32_ili9341": "firmware/bin/kon_speed_e90_v2.0.0_cyd_std_ota.bin"
+                }
+              }
+            ]
+          }
+          with open("versions.json", "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+          '
+
+      - name: Commit Compiled .bin & versions.json to Repo
+        run: |
+          git config user.name "KON-SPEED-Builder[bot]"
+          git config user.email "builder@konspeed.local"
+          git add firmware/bin/*.bin versions.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(firmware): auto-build KON SPEED E90 N46 .bin"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push
+          fi
